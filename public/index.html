@@ -1,12 +1,14 @@
 <!DOCTYPE html>
 <html>
 <head>
+<base target="_top">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Caveat:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <style>
 :root{--b1:#0d47a1;--b2:#1565c0;--bg:#f2f6fc}
 body{background:var(--bg);font-family:'Segoe UI',Tahoma,sans-serif;color:#243b53}
@@ -150,7 +152,7 @@ html,body{margin:0;width:100%;min-height:100%;overflow-x:hidden}
 #appSection,#main{min-height:100vh}
 #main{width:auto}
 #tabInput{max-width:900px;width:100%;margin:0 auto}
-#tabDash,#tabMon,#tabUser{max-width:none;width:100%}
+#tabDash,#tabMon,#tabUser,#tabRekap{max-width:none;width:100%}
 
 /* ===== RAPIKAN MONITORING ===== */
 table.g{border:1px solid #90a4ae}
@@ -319,7 +321,169 @@ table.g thead th{border-bottom:2px solid #546e7a;font-size:.95em}
 .kpi .ic{transition:transform .3s cubic-bezier(.3,1.6,.5,1)}.kpi:hover .ic{transform:rotate(-8deg) scale(1.12)}
 .top h5{font-family:'Bricolage Grotesque','Segoe UI',sans-serif}
 
+
+/* ===== TAMPILAN BARU: SEDERHANA & BERSIH ===== */
+:root{--ink:#0f172a;--mut:#64748b;--line:#e6edf7;--pri:#1d4ed8;--pri2:#0ea5e9;--bg:#f4f7fc}
+body{background:var(--bg);font-family:'Plus Jakarta Sans','Segoe UI',sans-serif;color:var(--ink)}
+/* logo */
+.logo-img{display:block;object-fit:contain;background:#fff}
+.lg-badge{width:92px;height:92px;border-radius:26px;background:#fff;padding:9px;box-shadow:0 14px 34px rgba(14,165,233,.45);animation:bounce 4s ease-in-out infinite}
+.lg-badge .logo-img{width:100%;height:100%;border-radius:18px}
+.lg-card:hover .lg-badge{animation-play-state:paused}
+#side .brand .logo-img{width:42px;height:42px;border-radius:12px;padding:3px;flex:none;box-shadow:0 2px 8px rgba(15,23,42,.12);transition:transform .3s cubic-bezier(.3,1.6,.5,1);cursor:pointer}
+#side .brand .logo-img:hover{transform:rotate(-8deg) scale(1.1)}
+/* login lebih tenang */
+.lg-grid,.dd{display:none!important}
+.orb{opacity:.45}
+.lg-foot{display:none}
+.lg-card h1{font-size:26px}
+/* sidebar terang */
+#side{background:#fff;color:var(--ink);border-right:1px solid var(--line);box-shadow:4px 0 24px rgba(15,23,42,.04)}
+#side .brand{padding:20px 16px 14px;color:var(--mut);font-size:12px}
+#side .brand b{color:var(--ink);font-size:15px;font-weight:800}
+.nv{color:#475569;font-weight:500;border-radius:12px}
+.nv:hover{background:#eff5ff;color:var(--pri)}
+.nv.active{background:linear-gradient(90deg,#e0ecff,#eef5ff);color:var(--pri);font-weight:700;box-shadow:none}
+.nv.active:before{background:var(--pri);left:-10px}
+.side-foot{background:#f8fafd;border-top:1px solid var(--line);color:var(--ink)}
+.av{background:linear-gradient(135deg,#2563eb,#06b6d4)}
+/* header */
+.top{background:#fff;border:1px solid var(--line);border-radius:18px;padding:10px 16px;box-shadow:0 2px 12px rgba(15,23,42,.04)}
+.top h5{font-weight:800;font-size:18px}
+.clock{background:#eef4ff;color:var(--pri)}
+.ib{border:1px solid var(--line);box-shadow:none}
+/* kartu */
+.kpi{background:#fff!important;border:1px solid var(--line);border-radius:18px;box-shadow:0 2px 12px rgba(15,23,42,.04)}
+.kpi:hover{box-shadow:0 14px 30px rgba(29,78,216,.14);border-color:#c7dafc}
+.kpi .ic{border-radius:16px}
+.kpi small{color:var(--mut)}
+.pn{border:1px solid var(--line);border-radius:18px;box-shadow:0 2px 12px rgba(15,23,42,.04)}
+.pn:hover{box-shadow:0 12px 28px rgba(29,78,216,.1)}
+.rep:hover{background:#eff5ff;color:var(--pri)}
+.btn-main{background:linear-gradient(90deg,#2563eb,#0ea5e9);border-radius:12px}
+.tabs-s button.on{background:var(--pri)}
+.form-control:focus,.form-select:focus{border-color:#3b82f6}
+.ov .box{border-radius:20px}
+.ov:not(.hidden) .box{animation:up .3s both}
+@media(prefers-reduced-motion:reduce){.lg-badge{animation:none}}
+
+/* ===== PENILAIAN SISWA ===== */
+.nl-head{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;margin-bottom:14px}
+.nl-head small{color:var(--mut,#64748b)}
+.nl-stats{display:flex;gap:8px;flex-wrap:wrap}
+.nl-stats span{background:#eef4ff;color:#1d4ed8;border-radius:12px;padding:6px 12px;font-size:12px;font-weight:600;animation:popk .35s both}
+.nl-stats b{font-size:15px;margin-left:4px}
+.nl-tbl thead th{position:sticky;top:0;background:#eef4ff;z-index:2;font-size:12px;color:#334155}
+.nl-tbl tbody tr{transition:background .12s}.nl-tbl tbody tr:hover{background:#f5f9ff}
+.nl-tbl input.nl-n{text-align:center;font-weight:700;border-radius:10px;transition:background .2s,border-color .2s}
+.nl-tbl input.nl-n.hi{background:#dcfce7;border-color:#86efac}.nl-tbl input.nl-n.mid{background:#fef9c3;border-color:#fde047}.nl-tbl input.nl-n.lo{background:#fee2e2;border-color:#fca5a5}
+.nl-tbl .lp{display:inline-block;min-width:22px;border-radius:8px;font-size:11px;font-weight:700;padding:1px 6px}
+.nl-tbl .lp.L{background:#dbeafe;color:#1e40af}.nl-tbl .lp.P{background:#fce7f3;color:#9d174d}
+
+/* nilai lengkap */
+.nl-tbl{min-width:1180px;font-size:13px}
+.nl-tbl th{text-align:center;white-space:nowrap}
+.nl-tbl tr.grp th{top:0;font-size:11px;letter-spacing:.4px;text-transform:uppercase;background:#dbe7fb}
+.nl-tbl tr.grp th.g1{background:#d6f0e0}.nl-tbl tr.grp th.g2{background:#fdebc8}.nl-tbl tr.grp th.g3{background:#e6dcfa}.nl-tbl tr.grp th.g4{background:#ffd9d9}
+.nl-tbl thead tr:nth-child(2) th{top:27px}
+.nl-tbl td:nth-child(3),.nl-tbl th.c-nm{position:sticky;left:0;background:#fff;z-index:1;min-width:190px;text-align:left;box-shadow:2px 0 0 #e6edf7}
+.nl-tbl thead th.c-nm{z-index:3;background:#eef4ff}
+.nl-tbl input.nl-n{width:62px;padding:2px 4px;margin:0 auto}
+.nl-tbl input.nl-c{min-width:150px}
+.nl-tbl td.rt{text-align:center}
+.nl-tbl .rata{display:inline-block;min-width:52px;border-radius:10px;padding:3px 8px;font-weight:800;background:#f1f5f9;color:#64748b;transition:background .2s,color .2s}
+.nl-tbl .rata.hi{background:#dcfce7;color:#166534}.nl-tbl .rata.mid{background:#fef9c3;color:#854d0e}.nl-tbl .rata.lo{background:#fee2e2;color:#991b1b}
+.nl-tbl tbody tr:hover td:nth-child(3){background:#f5f9ff}
+
+/* kehadiran & catatan wali */
+.nl-tbl tr.grp th.g5{background:#d4f1f4}
+.nl-tbl input.nl-a{width:56px;padding:2px 4px;text-align:center;margin:0 auto}
+.nl-tbl input.nl-w{min-width:190px}
+.nl-tbl{min-width:1500px}
+
+/* export / import excel */
+.xl-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 10px}
+.xl-bar .btn{border-radius:10px;font-weight:600;font-size:13px}
+.xl-bar .xl-hint{font-size:12px;color:#64748b}
+/* absensi BK */
+.ab-tbl input.nl-a{width:80px;text-align:center;margin:0 auto}
+.ab-tbl td.tot{font-weight:700;text-align:center}
+/* cetak */
+.ct-area{background:#fff;border:1px solid #e6edf7;border-radius:12px;padding:18px;overflow:auto;max-height:70vh}
+.ct-page{color:#000;font-family:'Times New Roman',Times,serif;margin-bottom:28px}
+.ct-page{font-size:12pt}
+/* garis kop surat (setara ### di MS Word: tipis - tebal - tipis) */
+.ct-kop{border-top:1px solid #000;border-bottom:1px solid #000;padding:2px 0;margin-bottom:2.7em}
+.ct-kop div{border-top:3px solid #000;height:0}
+.ct-head{display:grid;grid-template-columns:1.65cm 1fr 1.65cm;align-items:start;column-gap:4mm;text-align:center;line-height:1.3;margin-bottom:5pt}
+.ct-htx .k12{font-size:12pt;font-weight:400}.ct-htx .k16{font-size:16pt;font-weight:700}.ct-htx .k10{font-size:10pt;font-weight:400}
+.ct-hlg{display:flex;justify-content:flex-start;align-items:flex-start;align-self:start}
+.ct-foto{width:1.65cm;height:2.21cm;object-fit:contain;display:block;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.ct-meta{font-size:12pt;font-weight:700;margin-bottom:8px}.ct-meta span{margin-right:22px}
+.ct-tbl{border-collapse:collapse;width:100%;font-size:12pt}
+.ct-tbl th,.ct-tbl td{border:1px solid #000;padding:3px 5px;text-align:center}
+.ct-tbl td.l{text-align:left}.ct-tbl th{background:#e8edf4;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.ct-nilai{table-layout:fixed}.ct-nilai th,.ct-nilai td{padding:3px 1px;word-break:normal;overflow-wrap:normal;line-height:1.25;vertical-align:middle}
+.ct-nilai td{font-size:11pt}.ct-nilai th{font-size:9pt}
+.ct-nilai td.l{padding-left:4px;white-space:nowrap;overflow:hidden;text-overflow:clip}
+.ct-sign{display:flex;justify-content:space-between;margin-top:26px;font-size:12pt;text-align:center}
+.ct-sign div{min-width:190px}.ct-sign .gap{height:62px}
+.ct-box{border:1px solid #000;padding:6px 9px;margin-top:10px;font-size:12pt;min-height:44px}
+@media print{
+  html,body{margin:0!important;padding:0!important;height:auto!important;min-height:0!important;overflow:visible!important;background:#fff!important}
+  #loginSection,#side,.top,.ov,.okpop,.no-print{display:none!important}
+  body[data-print="nilai"] #tabCetak>*:not(#cetakArea){display:none!important}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #appSection,#main{margin:0!important;padding:0!important;min-height:0!important;width:auto!important}
+  body[data-print="nilai"] #tabCetak{display:block!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important;background:#fff!important;max-width:none!important;animation:none!important}
+  body[data-print="nilai"] #cetakArea{display:block!important;border:0!important;padding:0!important;margin:0!important;max-height:none!important;overflow:visible!important;border-radius:0!important}
+  /* 1 siswa = 1 lembar A4; margin 1,5 cm dibuat lewat padding agar header/footer browser tidak muncul */
+  .ct-page{box-sizing:border-box;width:210mm;height:296mm;padding:15mm;margin:0!important;overflow:hidden;page-break-after:always;break-after:page;page-break-inside:avoid;break-inside:avoid}
+  .ct-page:last-child{page-break-after:auto;break-after:auto}
+  .ct-head{margin-top:0}
+}
+
+/* ===== cetak Rekap Kehadiran Guru & Monitoring Mingguan =====
+   @page margin 0 menghilangkan header/footer browser (alamat situs); margin dibuat lewat padding */
+.pg-sp{display:none}
+@media print{
+  body[data-print="rekap"] #tabRekap{display:block!important;box-sizing:border-box;padding:10mm 12mm 0!important;margin:0!important;border:0!important;box-shadow:none!important;background:#fff!important;animation:none!important}
+  body[data-print="rekap"] .table-responsive{overflow:visible!important}
+  body[data-print="rekap"] #rTable thead{display:table-header-group}body[data-print="rekap"] #rTable tfoot{display:table-footer-group}
+  body[data-print="rekap"] #rTable tr{break-inside:avoid;page-break-inside:avoid}
+  body[data-print="rekap"] .pg-sp{display:table-row}
+  .pg-sp th,.pg-sp td{height:10mm;border:0!important;padding:0!important;background:#fff!important}
+  body[data-print="mon"] #tabMon{display:block!important;box-sizing:border-box;width:297mm;height:209mm;padding:10mm!important;margin:0!important;border:0!important;box-shadow:none!important;background:#fff!important;overflow:hidden;animation:none!important;break-after:avoid;page-break-after:avoid}
+  body[data-print="mon"] #mJudul{font-size:13pt;margin:0 0 2mm;height:6mm;overflow:hidden}
+  body[data-print="mon"] #mJudul::before{content:"Monitoring Mingguan Kehadiran Guru · "}
+  body[data-print="mon"] #legend{margin:1mm 0 0!important;height:5mm;overflow:hidden;font-size:9pt}
+  body[data-print="mon"] #mFit{width:277mm;height:170mm;overflow:hidden}
+  body[data-print="mon"] #mGrid{overflow:visible!important;max-height:none!important;border:0!important;border-radius:0!important}
+  body[data-print="mon"] table.g thead th{position:static}
+  body[data-print="mon"] table.g tbody tr:hover td{background:inherit}
+}
+
+/* garis tanda tangan & watermark logo */
+.ct-sign .ln{border-bottom:1px solid #000;width:100%;height:0}
+.ct-page{position:relative}
+.ct-page>*:not(.ct-wm){position:relative;z-index:1}
+.ct-wm{position:absolute!important;left:50%;top:50%;width:9.98cm;height:9.91cm;object-fit:contain;opacity:.15;transform:translate(-50%,-50%);z-index:0!important;pointer-events:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 </style>
+<style id="pgStyle"></style>
+<script>
+// Pengganti google.script.run (Apps Script): memanggil fungsi serverless Vercel di /api/rpc
+window.google=window.google||{};
+google.script={run:(function mk(ok,bad){return new Proxy({},{get:function(_,k){
+  if(k==='withSuccessHandler')return function(f){return mk(f,bad)};
+  if(k==='withFailureHandler')return function(f){return mk(ok,f)};
+  if(k==='withUserObject')return function(){return mk(ok,bad)};
+  return function(){var a=[].slice.call(arguments);
+    fetch('/api/rpc',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fn:k,args:a})})
+      .then(function(r){return r.json()})
+      .then(function(j){if(j.error){if(bad)bad(new Error(j.error));else console.error(j.error);return}if(ok)ok(j.result)},
+            function(e){if(bad)bad(e);else console.error(e)});};
+}})})()};
+</script>
 </head>
 <body>
 
@@ -329,11 +493,11 @@ table.g thead th{border-bottom:2px solid #546e7a;font-size:.95em}
   <main class="lg-wrap">
     <div class="lg-tilt" id="lgTilt">
       <div class="lg-card" id="lbox">
-        <div class="lg-badge" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9z M9 14l2 2 4-4"/></svg></div>
+        <div class="lg-badge"><img class="logo-img js-logo" alt="Logo SMP Negeri 1 Jetis" referrerpolicy="no-referrer"></div>
         <p class="lg-greet" id="lgGreet"></p>
-        <h1>Piket Absensi Guru</h1>
-        <p class="lg-school">SMP Negeri 1 Jetis</p>
-        <p class="lg-tag">Pantau kehadiran guru <span class="rot" id="lgRot">secara langsung</span></p>
+        <h1>SMP NEGERI 1 JETIS</h1>
+        <p class="lg-school">#SpensatisJosJis</p>
+        <p class="lg-tag">Administasi guru <span class="rot" id="lgRot">secara langsung</span></p>
         <div id="loginAlert" class="alert alert-danger hidden" role="alert"></div>
         <form id="loginForm">
           <div class="lg-field"><span class="lg-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></span>
@@ -355,12 +519,16 @@ table.g thead th{border-bottom:2px solid #546e7a;font-size:.95em}
 <!-- APP -->
 <div id="appSection" class="hidden">
   <aside id="side">
-    <div class="brand"><div><b>SMPN 1 Jetis</b>Monitoring Piket Guru</div></div>
+    <div class="brand"><img class="logo-img js-logo" alt="Logo sekolah" title="Ke beranda" onclick="document.querySelector('.nv:not(.hidden)').click()" referrerpolicy="no-referrer"><div><b>SPENSATIS</b>Monitoring Piket Guru</div></div>
     <a class="nv admin-only hidden" data-tab="tabDash">📊 Dashboard</a>
-    <a class="nv admin-only hidden" data-tab="tabMon">🗓 Monitoring Mingguan</a>
+    <a class="nv admin-only hidden" data-tab="tabMon">📊 Monitoring Mingguan</a>
+    <a class="nv admin-only hidden" data-tab="tabRekap">📋 Rekap Kehadiran Guru</a>
     <a class="nv admin-only hidden" data-tab="tabJadwal">📚 Jadwal Pelajaran</a>
-    <a class="nv" data-tab="tabInput">✍️ Isi Kehadiran</a>
-    <a class="nv admin-only hidden" data-tab="tabUser">👥 Pengguna</a>
+    <a class="nv" data-tab="tabInput">✍️ Isi Kehadiran Guru</a>
+    <a class="nv" data-tab="tabNilai">📝 Isi Penilaian Siswa</a>
+    <a class="nv" data-tab="tabAbsBK">📝 Isi Kehadiran (BK)</a>
+    <a class="nv" data-tab="tabCetak">🖨️ Cetak Nilai Siswa</a>
+    <a class="nv admin-only hidden" data-tab="tabUser">👥 Data Guru</a>
     <div class="side-foot"><div class="av" id="avMe"></div><div style="flex:1;line-height:1.2"><b id="namaUser" style="font-size:13px"></b><br><small id="roleBadge" style="opacity:.8"></small></div></div>
   </aside>
 
@@ -397,7 +565,7 @@ table.g thead th{border-bottom:2px solid #546e7a;font-size:.95em}
           <div class="rep" onclick="showLaporan('tidak')"><span>🚫 Guru tidak hadir (minggu ini)</span>›</div>
           <div class="rep" onclick="showLaporan('kelas')"><span>🏷 Rekap per kelas</span>›</div>
           <div class="rep" onclick="showLaporan('guru')"><span>👤 Rekap per guru</span>›</div>
-          <div class="d-flex gap-2 mt-2"><button class="btn btn-sm btn-danger flex-fill" onclick="window.print()">PDF</button><button class="btn btn-sm btn-success flex-fill" onclick="unduhCSV()">Excel</button></div></div></div>
+          <div class="d-flex gap-2 mt-2"><button class="btn btn-sm btn-danger flex-fill" onclick="cetakUmum()">PDF</button><button class="btn btn-sm btn-success flex-fill" onclick="unduhCSV()">Excel</button></div></div></div>
       </div>
     </div>
 
@@ -408,11 +576,37 @@ table.g thead th{border-bottom:2px solid #546e7a;font-size:.95em}
         <div class="col-md-4"><label class="small">Guru pilihan</label><select id="dGuru" class="form-select form-select-sm"><option value="">-- Semua guru --</option></select></div>
         <div class="col-md-5 d-flex gap-1"><button class="btn btn-sm btn-outline-secondary" onclick="geser(-7)">«</button>
           <button class="btn btn-sm btn-primary" onclick="loadMon()">Tampilkan</button><button class="btn btn-sm btn-outline-secondary" onclick="geser(7)">»</button>
-          <span class="ms-auto d-flex gap-1"><button class="btn btn-sm btn-outline-secondary" title="Perkecil" onclick="zoomGrid(-1)">A−</button><button class="btn btn-sm btn-outline-secondary" title="Perbesar" onclick="zoomGrid(1)">A+</button><button class="btn btn-sm btn-success" onclick="unduhCSV(MON)">Excel</button></span></div>
+          <span class="ms-auto d-flex gap-1"><button class="btn btn-sm btn-outline-secondary" title="Perkecil" onclick="zoomGrid(-1)">A−</button><button class="btn btn-sm btn-outline-secondary" title="Perbesar" onclick="zoomGrid(1)">A+</button><button class="btn btn-sm btn-danger" onclick="cetakMon()">PDF</button><button class="btn btn-sm btn-success" onclick="unduhCSV(MON)">Excel</button></span></div>
       </div>
       <h6 id="mJudul"></h6><div id="mRingkas" class="mb-2 no-print"></div><div id="dayPills" class="tabs-s mb-2 no-print"></div>
-      <div id="mGrid" class="grid-wrap"></div>
+      <div id="mFit"><div id="mGrid" class="grid-wrap"></div></div>
       <div class="small mt-2" id="legend"></div>
+    </div>
+
+    <!-- REKAP KEHADIRAN GURU -->
+    <div id="tabRekap" class="tab pn hidden">
+      <div class="row g-2 align-items-end mb-2 no-print">
+        <div class="col-md-3"><label class="small">Pilih tanggal (minggu otomatis)</label><input type="date" id="rTgl" class="form-control form-control-sm"></div>
+        <div class="col-md-3"><label class="small">Cari guru</label><input id="rCari" class="form-control form-control-sm" placeholder="Ketik nama guru..."></div>
+        <div class="col-md-6 d-flex gap-1 flex-wrap">
+          <button class="btn btn-sm btn-outline-secondary" onclick="geserRekap(-7)">«</button>
+          <button class="btn btn-sm btn-primary" onclick="loadRekap()">Tampilkan</button>
+          <button class="btn btn-sm btn-outline-secondary" onclick="geserRekap(7)">»</button>
+          <span class="ms-auto d-flex gap-1"><button class="btn btn-sm btn-danger" onclick="cetakRekap()">PDF</button><button class="btn btn-sm btn-success" onclick="unduhRekap()">Excel</button></span>
+        </div>
+      </div>
+      <h6 id="rJudul"></h6>
+      <div class="small text-muted mb-2" id="rInfo"></div>
+      <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle" id="rTable">
+          <thead><tr class="pg-sp"><th colspan="11"></th></tr><tr class="table-light"><th>No</th><th>Nama Guru</th><th class="text-center">Jam Mengajar</th>
+            <th class="text-center">H</th><th class="text-center">I</th><th class="text-center">S</th><th class="text-center">DL</th><th class="text-center">Cuti</th><th class="text-center">A</th>
+            <th class="text-center">Belum Diisi</th><th class="text-center">% Hadir</th></tr></thead>
+          <tbody id="rBody"></tbody>
+          <tfoot><tr class="pg-sp"><td colspan="11"></td></tr></tfoot>
+        </table>
+      </div>
+      <div class="small mt-2">H = Hadir · I = Izin · S = Sakit · DL = Dinas Luar · Cuti · A = Alpa. % Hadir dihitung dari jam yang sudah diisi.</div>
     </div>
 
     <!-- KELOLA JADWAL -->
@@ -472,9 +666,70 @@ table.g thead th{border-bottom:2px solid #546e7a;font-size:.95em}
       </form>
     </div>
 
+    <!-- PENILAIAN SISWA -->
+    <div id="tabNilai" class="tab pn hidden">
+      <div class="nl-head"><div><h5 class="m-0 fw-bold">📝 Isi Penilaian Siswa</h5><small>Pilih kelas dan mata pelajaran, daftar siswa diambil dari Dapodik.</small></div>
+        <div class="nl-stats" id="nlStats"></div></div>
+      <div id="nlAlert" class="alert hidden"></div>
+      <div class="row g-2 mb-3">
+        <div class="col-5 col-md-2"><label class="form-label small">Kelas</label><select id="nlKelas" class="form-select"><option value="">-- Pilih Kelas --</option></select></div>
+        <div class="col-7 col-md-3"><label class="form-label small">Mata Pelajaran</label><select id="nlMapel" class="form-select"><option value="">-- Pilih Mata Pelajaran --</option><option>Pendidikan Agama dan Budi Pekerti</option><option>PPKn</option><option>Bahasa Indonesia</option><option>Matematika</option><option>IPA</option><option>IPS</option><option>Bahasa Inggris</option><option>PJOK</option><option>Informatika</option><option>Seni Budaya</option><option>Bahasa Jawa</option></select></div>
+        <div class="col-7 col-md-3"><label class="form-label small">Tahun Pelajaran</label><select id="nlTahun" class="form-select"><option value="">-- Pilih Tahun Pelajaran --</option><option value="2026-2027">Tahun Pelajaran 2026-2027</option><option value="2027-2028">Tahun Pelajaran 2027-2028</option><option value="2028-2029">Tahun Pelajaran 2028-2029</option><option value="2029-2030">Tahun Pelajaran 2029-2030</option><option value="2030-2031">Tahun Pelajaran 2030-2031</option></select></div>
+        <div class="col-5 col-md-2"><label class="form-label small">Semester</label><select id="nlSemester" class="form-select"><option value="">-- Semester --</option><option>Semester Ganjil</option><option>Semester Genap</option></select></div>
+        <div class="col-12 col-md-2 d-flex align-items-end"><div id="nlInfo" class="small text-muted pb-2"></div></div>
+      </div>
+      <div class="xl-bar">
+        <button type="button" class="btn btn-outline-success btn-sm" id="nlExport">⬇️ Export Excel</button>
+        <button type="button" class="btn btn-outline-primary btn-sm" id="nlImport">⬆️ Import Excel</button>
+        <input type="file" id="nlFile" accept=".xlsx,.xls,.csv" class="d-none">
+        <span class="xl-hint">Export lalu isi di Excel, kemudian Import kembali. Setelah import, klik <b>Simpan Penilaian</b>.</span>
+      </div>
+      <div class="nl-legend small text-muted mb-2">Nilai Rapot = <b>Nilai 1–6</b> 25% + <b>Sumatif 1–4</b> 50% + <b>ASAS</b> 25% (Nilai yang belum diisi tidak dihitung).</div>
+      <div class="grid-wrap" style="max-height:62vh"><table class="table table-sm align-middle mb-0 nl-tbl"><thead>
+        <tr class="grp"><th colspan="4">Siswa</th><th colspan="6" class="g1">Nilai</th><th colspan="4" class="g2">Sumatif</th><th class="g3">ASAS</th><th class="g4">Hasil</th><th></th><th></th></tr>
+        <tr><th class="c-ab">Absen</th><th class="c-in">No. Induk</th><th class="c-nm">Nama</th><th>L/P</th><th title="">N1</th><th title="">N2</th><th title="">N3</th><th title="">N4</th><th title="">N5</th><th title="">N6</th><th>S1</th><th>S2</th><th>S3</th><th>S4</th><th>ASAS</th><th>Nilai Rapot</th><th>Catatan</th><th>Catatan Walikelas</th></tr></thead>
+        <tbody id="nlBody"><tr><td colspan="18" class="text-center text-muted py-4">Pilih kelas dan mata pelajaran untuk menampilkan daftar siswa.</td></tr></tbody></table></div>
+      <div class="d-flex gap-2 mt-3 flex-wrap"><button id="nlSave" class="btn btn-main flex-grow-1" disabled>Simpan Penilaian</button>
+        <button id="nlFill" class="btn btn-outline-primary d-none" type="button"></button></div>
+    </div>
+
+    <!-- ABSENSI BK -->
+    <div id="tabAbsBK" class="tab pn hidden">
+      <div class="nl-head"><div><h5 class="m-0 fw-bold">📝 Absensi BK</h5><small>Diisi oleh guru BK</small></div>
+        <div class="nl-stats" id="abStats"></div></div>
+      <div id="abAlert" class="alert hidden"></div>
+      <div class="row g-2 mb-3">
+        <div class="col-5 col-md-2"><label class="form-label small">Kelas</label><select id="abKelas" class="form-select"><option value="">-- Pilih Kelas --</option></select></div>
+        <div class="col-7 col-md-3"><label class="form-label small">Tahun Pelajaran</label><select id="abTahun" class="form-select"></select></div>
+        <div class="col-5 col-md-2"><label class="form-label small">Semester</label><select id="abSemester" class="form-select"><option value="">-- Semester --</option><option>Semester Ganjil</option><option>Semester Genap</option></select></div>
+        <div class="col-12 col-md-5 d-flex align-items-end"><div id="abInfo" class="small text-muted pb-2"></div></div>
+      </div>
+      <div class="xl-bar">
+        <button type="button" class="btn btn-outline-success btn-sm" id="abExport">⬇️ Export Excel</button>
+        <button type="button" class="btn btn-outline-primary btn-sm" id="abImport">⬆️ Import Excel</button>
+        <input type="file" id="abFile" accept=".xlsx,.xls,.csv" class="d-none">
+        <span class="xl-hint">Export lalu isi di Excel, kemudian Import kembali. Setelah import, klik <b>Simpan Absensi BK</b>.</span>
+      </div>
+      <div class="grid-wrap" style="max-height:62vh"><table class="table table-sm align-middle mb-0 ab-tbl"><thead>
+        <tr><th>Absen</th><th>No. Induk</th><th>Nama</th><th>L/P</th><th>Sakit</th><th>Izin</th><th>Alpa</th><th>Jumlah</th></tr></thead>
+        <tbody id="abBody"><tr><td colspan="8" class="text-center text-muted py-4">Pilih kelas, tahun pelajaran, dan semester untuk menampilkan daftar siswa.</td></tr></tbody></table></div>
+      <div class="d-flex gap-2 mt-3 flex-wrap"><button id="abSave" class="btn btn-main flex-grow-1" disabled>Simpan Absensi BK</button></div>
+    </div>
+
+    <!-- CETAK NILAI -->
+    <div id="tabCetak" class="tab pn hidden">
+      <div class="nl-head"><div><h5 class="m-0 fw-bold">🖨️ Cetak Nilai</h5><small>Pilih kelas lalu siswa untuk mencetak laporan hasil belajar (semua mata pelajaran).</small></div>
+        <button id="ctPrint" class="btn btn-main" disabled>🖨️ Cetak</button></div>
+      <div class="row g-2 mb-3">
+        <div class="col-5 col-md-3"><label class="form-label small">Kelas</label><select id="ctKelas" class="form-select"></select></div>
+        <div class="col-7 col-md-5"><label class="form-label small">Siswa</label><select id="ctSiswa" class="form-select" disabled><option value="">-- Pilih kelas dulu --</option></select></div>
+      </div>
+      <div id="cetakArea" class="ct-area"><div class="text-center text-muted py-5">Pilih kelas dan siswa untuk melihat pratinjau cetak.</div></div>
+    </div>
+
     <!-- USER -->
     <div id="tabUser" class="tab pn hidden">
-      <h6 class="fs-5">Kelola Pengguna</h6><div id="uAlert" class="alert hidden"></div>
+      <h6 class="fs-5">Kelola Data Guru</h6><div id="uAlert" class="alert hidden"></div>
       <form id="userForm" class="row g-2 mb-3">
         <div class="col-md-2"><input id="uUser" class="form-control form-control-sm" placeholder="Username" required></div>
         <div class="col-md-2"><input id="uPass" class="form-control form-control-sm" placeholder="Password" required></div>
@@ -492,29 +747,6 @@ table.g thead th{border-bottom:2px solid #546e7a;font-size:.95em}
 <div id="ov" class="ov hidden" onclick="if(event.target==this)this.classList.add('hidden')"><div class="box" id="ovBox"></div></div>
 
 <script>
-/* Penghubung: meniru google.script.run dan mengarahkannya ke Vercel API (/api/rpc) */
-(function(){
-  function make(ok,fail){
-    return new Proxy({},{get:function(_,name){
-      if(name==='withSuccessHandler')return function(f){return make(f,fail)};
-      if(name==='withFailureHandler')return function(f){return make(ok,f)};
-      if(name==='withUserObject')return function(){return make(ok,fail)};
-      return function(){
-        var args=Array.prototype.slice.call(arguments);
-        fetch('/api/rpc',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fn:name,args:args})})
-          .then(function(r){return r.text().then(function(t){try{return JSON.parse(t)}catch(e){return{error:'Server error ('+r.status+'): '+t.slice(0,120)}}})})
-          .then(function(j){
-            if(j.error){if(fail)fail({message:j.error});else console.error(j.error)}
-            else if(ok)ok(j.result);
-          })
-          .catch(function(e){if(fail)fail({message:'Koneksi gagal: '+e.message})});
-      };
-    }});
-  }
-  window.google={script:{run:make(null,null)}};
-})();
-</script>
-<script>
 let LIVE=null,T='',ME=null,JADWAL=[],THIS=null,MON=null,CH={};
 const $=id=>document.getElementById(id);
 const HARI=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
@@ -531,7 +763,7 @@ function toast(id,msg,type){const a=$(id);a.className='alert alert-'+type;a.inne
 const bdg=s=>`<span class="bdg s${s||'-'}">${s||'-'}</span>`;
 
 $('kelas').innerHTML='<option value="">-- Pilih Kelas --</option>'+KELAS.map(k=>`<option>${k}</option>`).join('');
-$('tanggal').value=fmt(new Date());$('dTgl').value=fmt(new Date());setHari();
+$('tanggal').value=fmt(new Date());$('dTgl').value=fmt(new Date());$('rTgl').value=fmt(new Date());setHari();
 $('legend').innerHTML=ST.map(s=>`<span class="bdg s${s} me-1">${s} ${STN[s]}</span>`).join('');
 $('stBtns').innerHTML=ST.map(s=>`<button type="button" class="bdg s${s} border-0 px-3 py-2" data-s="${s}" style="font-size:13px;opacity:.45">${s} · ${STN[s]}</button>`).join('');
 function pickSt(s){$('status').value=s;document.querySelectorAll('#stBtns button').forEach(b=>{const on=b.dataset.s===s;b.style.opacity=1;b.style.background=on?'#1565c0':'#bbdefb';b.style.color=on?'#fff':'#0d47a1';b.style.outline=on?'2px solid #0d47a1':'none';if(on){b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop')}})}
@@ -575,6 +807,15 @@ function toggleFS(){
   e.requestFullscreen().catch(()=>alert('Layar penuh diblokir di jendela ini. Tekan F11, atau buka link web app langsung di tab baru.'));
 }
 document.addEventListener('fullscreenchange',()=>{$('fsBtn').innerText=document.fullscreenElement?'⛶ Keluar layar penuh':'⛶';setTimeout(()=>window.dispatchEvent(new Event('resize')),200)});
+// Layar penuh otomatis sejak halaman login. Browser mewajibkan sentuhan/klik pengguna,
+// jadi dicoba saat dibuka, lalu diulang pada interaksi pertama (sentuh/klik/tombol apa saja).
+(function autoFS(){
+  goFS();
+  const ev=['pointerdown','touchend','click','keydown'];
+  function once(){if(document.fullscreenElement){off();return}goFS();setTimeout(()=>{if(document.fullscreenElement)off()},400)}
+  function off(){ev.forEach(e=>document.removeEventListener(e,once,true))}
+  ev.forEach(e=>document.addEventListener(e,once,true));
+})();
 function showOk(){$('okPop').classList.remove('hidden');setTimeout(()=>$('okPop').classList.add('hidden'),1100)}
 function logout(){
   try{google.script.run.withFailureHandler(()=>{}).logout(T)}catch(e){}
@@ -594,12 +835,36 @@ function logout(){
 }
 
 function toggleSide(){if(innerWidth<=900)$('side').classList.toggle('open');else{document.body.classList.toggle('collapsed');setTimeout(()=>window.dispatchEvent(new Event('resize')),320)}}
+// ===== CETAK PDF =====
+// mode = nilai | rekap | mon | umum; atribut data-print mengatur bagian mana yang tampil saat dicetak
+function jalankanCetak(mode,css){
+  const g=$('mGrid'),prev=g.style.cssText;
+  document.body.dataset.print=mode;$('pgStyle').textContent=css;
+  const bersih=()=>{delete document.body.dataset.print;$('pgStyle').textContent='';g.style.cssText=prev;window.removeEventListener('afterprint',bersih)};
+  window.addEventListener('afterprint',bersih);
+  setTimeout(()=>window.print(),80);
+}
+const cetakRekap=()=>jalankanCetak('rekap','@page{size:A4 portrait;margin:0}');
+const cetakUmum=()=>jalankanCetak('umum','@page{size:A4 portrait;margin:0}');
+// Monitoring: A4 landscape, margin 1 cm, tabel diskalakan agar muat utuh dalam 1 halaman
+function cetakMon(){
+  if(!MON||!$('mGrid').querySelector('table'))return;
+  const MM=96/25.4,PW=277*MM,AH=168*MM,gf=12,g=$('mGrid'),probe=document.createElement('div');
+  probe.style.cssText='position:fixed;left:-99999px;top:0;visibility:hidden;--gf:'+gf+'px';
+  probe.innerHTML=g.innerHTML;document.body.appendChild(probe);
+  const tb=probe.querySelector('table'),H=w=>{probe.style.width=w+'px';return tb.offsetHeight};
+  let W=Math.max(PW,gf*107);
+  for(let i=0;i<8;i++){const h=H(W)*PW/W;if(h<=AH)break;W*=h/AH*1.01}
+  const h=H(W);document.body.removeChild(probe);
+  jalankanCetak('mon','@page{size:A4 landscape;margin:0}');
+  g.style.setProperty('--gf',gf+'px');g.style.width=W+'px';g.style.height=h+'px';g.style.transformOrigin='0 0';g.style.transform='scale('+(PW/W)+')';
+}
 // ===== NAV =====
 function showTab(id){
   document.querySelectorAll('.tab').forEach(t=>t.classList.add('hidden'));$(id).classList.remove('hidden');
   document.querySelectorAll('.nv').forEach(a=>a.classList.toggle('active',a.dataset.tab===id));
   $('side').classList.remove('open');
-  if(id==='tabDash')loadDash();if(id==='tabMon')loadMon();if(id==='tabUser')loadUsers();if(id==='tabJadwal')loadJadwalAdmin();
+  if(id==='tabDash')loadDash();if(id==='tabMon')loadMon();if(id==='tabRekap')loadRekap();if(id==='tabUser')loadUsers();if(id==='tabJadwal')loadJadwalAdmin();if(id==='tabAbsBK'&&window.loadAbsBK)loadAbsBK();
 }
 document.querySelectorAll('.nv').forEach(a=>a.onclick=()=>showTab(a.dataset.tab));
 
@@ -726,6 +991,35 @@ $('mGrid').addEventListener('click',e=>{const td=e.target.closest('td.cell');if(
   <div class="det"><b>Tanggal</b><span>${z.hari}, ${z.tanggal}</span><b>Jam ke / Waktu</b><span>${z.jam} · ${esc(z.waktu)}</span><b>Kelas</b><span>${z.kelas}</span><b>Guru piket</b><span>${esc(z.piket)}</span><b>Keterangan</b><span>${esc(z.k)||'-'}</span></div>`;
   $('ov').classList.remove('hidden')});
 
+
+// ===== REKAP KEHADIRAN GURU =====
+let REKAP=null;
+function geserRekap(n){const d=senin($('rTgl').value);d.setDate(d.getDate()+n);$('rTgl').value=fmt(d);loadRekap()}
+function loadRekap(){
+  $('rBody').innerHTML='<tr><td colspan="11" class="text-muted p-3">Memuat...</td></tr>';
+  google.script.run.withSuccessHandler(d=>{REKAP=d;renderRekap()}).withFailureHandler(fail).getRekapGuru(T,fmt(senin($('rTgl').value)));
+}
+function renderRekap(){
+  if(!REKAP)return;
+  const q=$('rCari').value.toLowerCase(),tg=REKAP.tanggal;
+  $('rJudul').innerText='Rekap Kehadiran Guru · Minggu '+tg.Senin+' s/d '+tg.Sabtu;
+  const list=REKAP.rows.filter(r=>r.nama.toLowerCase().includes(q)||r.username.toLowerCase().includes(q));
+  $('rInfo').innerText='Jumlah guru: '+list.length+(q?' (dari '+REKAP.rows.length+')':'');
+  $('rBody').innerHTML=list.map((r,i)=>{
+    const terisi=r.total-r.belum,pct=terisi?Math.round(r.H/terisi*100)+'%':'-';
+    const c=k=>`<td class="text-center">${r[k]?`<span class="bdg s${k}">${r[k]}</span>`:'<span class="text-muted">0</span>'}</td>`;
+    return `<tr><td>${i+1}</td><td><span class="av sm d-inline-flex me-2">${ini(r.nama)}</span>${esc(r.nama)}</td><td class="text-center">${r.total}</td>${ST.map(c).join('')}<td class="text-center">${r.belum}</td><td class="text-center fw-semibold">${pct}</td></tr>`}).join('')
+    ||'<tr><td colspan="11" class="text-muted p-3">Tidak ada data guru.</td></tr>';
+}
+$('rCari').addEventListener('input',renderRekap);
+function unduhRekap(){
+  if(!REKAP)return;
+  const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const rows=[['No','Username','Nama Guru','Jam Mengajar',...ST,'Belum Diisi','% Hadir']];
+  REKAP.rows.forEach((r,i)=>{const t=r.total-r.belum;rows.push([i+1,r.username,r.nama,r.total,...ST.map(k=>r[k]),r.belum,t?Math.round(r.H/t*100)+'%':'-'])});
+  const blob=new Blob(['\ufeff'+rows.map(r=>r.map(q).join(',')).join('\n')],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='rekap-guru-'+REKAP.tanggal.Senin+'.csv';a.click();
+}
 
 // ===== ADMIN: MANAJEMEN JADWAL PELAJARAN =====
 let JADWAL_ADMIN=[];
@@ -878,7 +1172,7 @@ function renderUsers(){const q=$('uCari').value.toLowerCase();
 $('uCari').addEventListener('input',renderUsers);
 function editUserForm(un){
   const u=USERS.find(x=>x.username===un);if(!u)return;
-  $('ovBox').innerHTML=`<div class="d-flex justify-content-between mb-3"><h6 class="m-0">Edit Pengguna</h6><button class="btn-close" onclick="$('ov').classList.add('hidden')"></button></div>
+  $('ovBox').innerHTML=`<div class="d-flex justify-content-between mb-3"><h6 class="m-0">Edit Data Guru</h6><button class="btn-close" onclick="$('ov').classList.add('hidden')"></button></div>
   <div id="eAlert" class="alert hidden"></div>
   <form id="editForm"><div class="mb-2"><label class="form-label small">Username <span class="text-muted">(tidak dapat diubah)</span></label><input class="form-control form-control-sm" value="${esc(u.username)}" disabled></div>
   <div class="mb-2"><label class="form-label small">Nama lengkap + gelar</label><input id="eNama" class="form-control form-control-sm" value="${esc(u.nama)}" required></div>
@@ -955,6 +1249,364 @@ function countUp(){
   });
 }
 
+</script>
+<script>
+// ===== LOGO SEKOLAH (Google Drive) =====
+(function(){
+  const ID='1hgr5zfum1HaBMm1uDEsx8sRfFVQ5PbSa';
+  const URLS=['https://lh3.googleusercontent.com/d/'+ID+'=w400','https://drive.google.com/thumbnail?id='+ID+'&sz=w400','https://drive.google.com/uc?export=view&id='+ID];
+  const FALLBACK='data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#2563eb"/><text x="32" y="42" font-size="26" font-weight="700" text-anchor="middle" fill="#fff" font-family="Arial">SMP</text></svg>');
+  document.querySelectorAll('.js-logo').forEach(img=>{
+    let i=0;img.onerror=()=>{i++;img.src=i<URLS.length?URLS[i]:FALLBACK;if(i>=URLS.length)img.onerror=null};
+    img.src=URLS[0];
+  });
+  const ic=document.createElement('link');ic.rel='icon';ic.href=URLS[0];document.head.appendChild(ic);
+})();
+</script>
+<script>
+// ===== PENILAIAN SISWA =====
+(function(){
+  let SISWA=[],seq=0;
+  const NH=6;                       // Nilai 1..NH dihitung 25%
+  const kls=()=>$('nlKelas').value,mp=()=>$('nlMapel').value,thn=()=>$('nlTahun').value,smt=()=>$('nlSemester').value;
+  const cls=v=>v===''||v===null||isNaN(v)?'':v>=80?'hi':v>=70?'mid':'lo';
+  const val=x=>x===''||x===null||x===undefined||isNaN(x)?null:+x;
+  const mean=a=>{const v=a.filter(x=>x!==null);return v.length?v.reduce((p,c)=>p+c,0)/v.length:null};
+  function hitung(n,s,asas){
+    const P=[[mean(n.slice(0,NH)),.25],[mean(s),.5],[asas,.25]];let t=0,w=0;
+    P.forEach(p=>{if(p[0]!==null){t+=p[0]*p[1];w+=p[1]}});return w?t/w:null}
+  $('nlKelas').innerHTML='<option value="">-- Pilih Kelas --</option>'+KELAS.map(k=>`<option>${k}</option>`).join('');
+  window.loadNilaiInit=function(){};
+  function rowVals(tr){const g=c=>val(tr.querySelector('[data-c="'+c+'"]').value);
+    return {n:[0,1,2,3,4,5].map(i=>g('n'+i)),s:[0,1,2,3].map(i=>g('s'+i)),asas:g('as')}}
+  function updRow(tr){const v=rowVals(tr),r=hitung(v.n,v.s,v.asas),b=tr.querySelector('.rata');
+    b.textContent=r===null?'-':r.toFixed(1);b.className='rata '+(r===null?'':cls(r))}
+  function stats(){
+    const v=[...document.querySelectorAll('#nlBody tr[data-i]')].map(tr=>{const x=rowVals(tr);return hitung(x.n,x.s,x.asas)}).filter(x=>x!==null);
+    $('nlStats').innerHTML=SISWA.length?`<span>Ada nilai<b>${v.length}/${SISWA.length}</b></span>`+(v.length?`<span>Rata-rata kelas<b>${(v.reduce((a,b)=>a+b,0)/v.length).toFixed(1)}</b></span><span>Tertinggi<b>${Math.max(...v).toFixed(1)}</b></span><span>Terendah<b>${Math.min(...v).toFixed(1)}</b></span>`:''):'';
+  }
+  function kosong(msg){SISWA=[];$('nlBody').innerHTML=`<tr><td colspan="18" class="text-center text-muted py-4">${msg}</td></tr>`;$('nlSave').disabled=true;$('nlInfo').textContent='';stats()}
+  const inp=(c,v,i)=>`<td><input type="number" min="0" max="100" step="any" inputmode="decimal" class="form-control form-control-sm nl-n ${cls(v)}" data-c="${c}" value="${v??''}"></td>`;
+  function render(saved,hadir){
+    saved=saved||{};hadir=hadir||{};
+    if(!SISWA.length){kosong('Tidak ada siswa kelas '+esc(kls())+' di sheet "Data Base Siswa".');return}
+    $('nlBody').innerHTML=SISWA.map((x,i)=>{const sv=saved[x.induk]||{},h=hadir[x.induk]||{},n=sv.n||[],s=sv.s||[];
+      return `<tr data-i="${i}"><td>${esc(x.absen)}</td><td>${esc(x.induk)}</td><td>${esc(x.nama)}</td><td><span class="lp ${esc(x.lp)}">${esc(x.lp)}</span></td>`
+      +[0,1,2,3,4,5].map(k=>inp('n'+k,n[k])).join('')+[0,1,2,3].map(k=>inp('s'+k,s[k])).join('')+inp('as',sv.asas)
+      +`<td class="rt"><span class="rata">-</span></td><td><input class="form-control form-control-sm nl-c" data-c="ct" value="${esc(sv.catatan||'')}" placeholder="opsional"></td>`
+      +`<td><input class="form-control form-control-sm nl-w" data-c="wk" value="${esc(h.wali||'')}" placeholder="catatan wali kelas"></td></tr>`}).join('');
+    document.querySelectorAll('#nlBody tr[data-i]').forEach(updRow);
+    $('nlInfo').textContent='Kelas '+kls()+' · '+SISWA.length+' siswa · '+mp()+' · TP '+thn()+' · '+smt();
+    $('nlSave').disabled=false;stats();
+  }
+  function muat(){
+    const my=++seq;
+    if(!kls()||!mp()||!thn()||!smt()){kosong(!kls()?'Pilih kelas, mata pelajaran, tahun pelajaran, dan semester untuk menampilkan daftar siswa.':!mp()?'Pilih mata pelajaran, tahun pelajaran, dan semester.':!thn()?'Pilih tahun pelajaran dan semester.':'Pilih semester.');return}
+    $('nlBody').innerHTML='<tr><td colspan="18" class="text-center py-4"><span class="spinner-border spinner-border-sm"></span> Memuat siswa kelas '+esc(kls())+'...</td></tr>';
+    google.script.run.withSuccessHandler(l=>{if(my!==seq)return;SISWA=l;
+      if(!l.length){render();return}
+      google.script.run.withSuccessHandler(o=>{if(my===seq)render(o.nilai,o.hadir)}).withFailureHandler(()=>{if(my===seq)render()}).getNilai(T,kls(),mp(),thn(),smt());
+    }).withFailureHandler(e=>{if(my===seq)kosong('Gagal memuat data siswa.');fail(e)}).getSiswa(T,kls());
+  }
+  $('nlKelas').addEventListener('change',muat);$('nlMapel').addEventListener('change',muat);$('nlTahun').addEventListener('change',muat);$('nlSemester').addEventListener('change',muat);
+  $('nlSemester').value=(new Date().getMonth()>=6)?'Semester Ganjil':'Semester Genap'; // Jul-Des ganjil, Jan-Jun genap
+  // tahun pelajaran awal: Juli = tahun ajaran baru
+  (function(){const d=new Date(),y=d.getMonth()>=6?d.getFullYear():d.getFullYear()-1,v=y+'-'+(y+1);if([...$('nlTahun').options].some(o=>o.value===v))$('nlTahun').value=v})();
+  $('nlBody').addEventListener('input',e=>{const i=e.target;if(!i.classList.contains('nl-n'))return;
+    if(i.value!==''&&+i.value>100)i.value=100;if(i.value!==''&&+i.value<0)i.value=0;
+    i.classList.remove('hi','mid','lo');const c=cls(i.value);if(c)i.classList.add(c);updRow(i.closest('tr'));stats()});
+  // Enter = turun ke siswa berikutnya pada kolom yang sama
+  $('nlBody').addEventListener('keydown',e=>{if(e.key!=='Enter'||!e.target.dataset.c)return;e.preventDefault();
+    const c=e.target.dataset.c,all=[...document.querySelectorAll('#nlBody [data-c="'+c+'"]')],n=all[all.indexOf(e.target)+1];if(n){n.focus();n.select&&n.select()}});
+  $('nlSave').addEventListener('click',()=>{
+    if(!kls()||!mp()||!thn()||!smt()){toast('nlAlert','Pilih kelas, mata pelajaran, tahun pelajaran, dan semester dulu.','warning');return}
+    const rows=[...document.querySelectorAll('#nlBody tr[data-i]')].map(tr=>{const x=SISWA[+tr.dataset.i],v=rowVals(tr);
+      const q=c=>tr.querySelector('[data-c="'+c+'"]').value;
+      return {induk:x.induk,nama:x.nama,n:v.n,s:v.s,asas:v.asas,catatan:q('ct'),wali:q('wk')}});
+    const b=$('nlSave');b.disabled=true;b.innerHTML='<span class="spinner-border spinner-border-sm"></span> Menyimpan...';
+    const done=()=>{b.disabled=false;b.innerText='Simpan Penilaian'};
+    google.script.run.withSuccessHandler(r=>{done();toast('nlAlert',r.message,r.success?'success':'danger');if(r.success)showOk()})
+      .withFailureHandler(x=>{done();toast('nlAlert',x.message,'danger')})
+      .simpanNilai(T,{kelas:kls(),mapel:mp(),tahun:thn(),semester:smt(),rows});
+  });
+})();
+</script>
+<script>
+// ===== ABSENSI BK =====
+(function(){
+  let SISWA=[],seq=0;
+  const kls=()=>$('abKelas').value,thn=()=>$('abTahun').value,smt=()=>$('abSemester').value;
+  $('abTahun').innerHTML=$('nlTahun').innerHTML;$('abTahun').value=$('nlTahun').value;$('abSemester').value=$('nlSemester').value;
+  const C=[['sk','sakit'],['iz','izin'],['al','alpa']];
+  const num=el=>el.value===''?0:+el.value;
+  function stats(){
+    let t=[0,0,0];document.querySelectorAll('#abBody tr[data-i]').forEach(tr=>C.forEach((c,k)=>t[k]+=num(tr.querySelector('[data-c="'+c[0]+'"]'))));
+    $('abStats').innerHTML=SISWA.length?`<span>Siswa<b>${SISWA.length}</b></span><span>Sakit<b>${t[0]}</b></span><span>Izin<b>${t[1]}</b></span><span>Alpa<b>${t[2]}</b></span>`:'';
+  }
+  function updRow(tr){tr.querySelector('.tot').textContent=C.reduce((a,c)=>a+num(tr.querySelector('[data-c="'+c[0]+'"]')),0)}
+  function kosong(m){SISWA=[];$('abBody').innerHTML=`<tr><td colspan="8" class="text-center text-muted py-4">${m}</td></tr>`;$('abSave').disabled=true;$('abInfo').textContent='';stats()}
+  function render(data){
+    data=data||{};
+    if(!SISWA.length){kosong('Tidak ada siswa kelas '+esc(kls())+' di sheet "Data Base Siswa".');return}
+    $('abBody').innerHTML=SISWA.map((x,i)=>{const h=data[x.induk]||{};
+      return `<tr data-i="${i}"><td>${esc(x.absen)}</td><td>${esc(x.induk)}</td><td>${esc(x.nama)}</td><td><span class="lp ${esc(x.lp)}">${esc(x.lp)}</span></td>`
+      +C.map(c=>`<td><input type="number" min="0" step="1" inputmode="numeric" class="form-control form-control-sm nl-a" data-c="${c[0]}" value="${h[c[1]]??''}"></td>`).join('')+`<td class="tot">0</td></tr>`}).join('');
+    document.querySelectorAll('#abBody tr[data-i]').forEach(updRow);
+    $('abInfo').textContent='Kelas '+kls()+' · '+SISWA.length+' siswa · TP '+thn()+' · '+smt();$('abSave').disabled=false;stats();
+  }
+  function muat(){
+    const my=++seq;
+    if(!kls()||!thn()||!smt()){kosong('Pilih kelas, tahun pelajaran, dan semester untuk menampilkan daftar siswa.');return}
+    $('abBody').innerHTML='<tr><td colspan="8" class="text-center py-4"><span class="spinner-border spinner-border-sm"></span> Memuat siswa kelas '+esc(kls())+'...</td></tr>';
+    google.script.run.withSuccessHandler(r=>{if(my!==seq)return;SISWA=r.siswa;render(r.data)})
+      .withFailureHandler(e=>{if(my===seq)kosong('Gagal memuat data.');fail(e)}).getAbsensiBK(T,kls(),thn(),smt());
+  }
+  // daftar kelas diambil dari sheet Data Base Siswa
+  window.loadAbsBK=function(){
+    const cur=kls();
+    google.script.run.withSuccessHandler(l=>{
+      $('abKelas').innerHTML='<option value="">-- Pilih Kelas --</option>'+l.map(k=>`<option>${esc(k)}</option>`).join('');
+      if(l.indexOf(cur)>=0)$('abKelas').value=cur;
+      if(!l.length)kosong('Belum ada data siswa di sheet "Data Base Siswa".');
+    }).withFailureHandler(fail).getKelasSiswa(T);
+  };
+  ['abKelas','abTahun','abSemester'].forEach(id=>$(id).addEventListener('change',muat));
+  $('abBody').addEventListener('input',e=>{const i=e.target;if(!i.classList.contains('nl-a'))return;
+    if(i.value!==''&&+i.value<0)i.value=0;updRow(i.closest('tr'));stats()});
+  $('abBody').addEventListener('keydown',e=>{if(e.key!=='Enter'||!e.target.dataset.c)return;e.preventDefault();
+    const c=e.target.dataset.c,all=[...document.querySelectorAll('#abBody [data-c="'+c+'"]')],n=all[all.indexOf(e.target)+1];if(n){n.focus();n.select&&n.select()}});
+  $('abSave').addEventListener('click',()=>{
+    if(!kls()||!thn()||!smt()){toast('abAlert','Pilih kelas, tahun pelajaran, dan semester dulu.','warning');return}
+    const rows=[...document.querySelectorAll('#abBody tr[data-i]')].map(tr=>{const x=SISWA[+tr.dataset.i],q=c=>tr.querySelector('[data-c="'+c+'"]').value;
+      return {induk:x.induk,nama:x.nama,sakit:q('sk'),izin:q('iz'),alpa:q('al')}});
+    const b=$('abSave');b.disabled=true;b.innerHTML='<span class="spinner-border spinner-border-sm"></span> Menyimpan...';
+    const done=()=>{b.disabled=false;b.innerText='Simpan Absensi BK'};
+    google.script.run.withSuccessHandler(r=>{done();toast('abAlert',r.message,r.success?'success':'danger');if(r.success)showOk()})
+      .withFailureHandler(x=>{done();toast('abAlert',x.message,'danger')})
+      .simpanAbsensiBK(T,{kelas:kls(),tahun:thn(),semester:smt(),rows});
+  });
+})();
+</script>
+<script>
+// ===== EXPORT & IMPORT EXCEL (Penilaian Siswa & Kehadiran Siswa/BK) =====
+(function(){
+  const norm=h=>String(h??'').toLowerCase().replace(/[^a-z0-9]/g,'');
+  const nk=v=>String(v??'').trim().replace(/\.0+$/,'').replace(/^0+(?=\d)/,'');
+  const nm=v=>String(v??'').toLowerCase().replace(/\s+/g,' ').trim();
+  const safe=t=>String(t).replace(/[\\/:*?"<>|]+/g,'').replace(/\s+/g,'_');
+  const timers={};
+  function note(id,msg,type){const a=$(id);clearTimeout(timers[id]);a.className='alert alert-'+type;a.style.whiteSpace='pre-line';a.innerText=msg;
+    timers[id]=setTimeout(()=>a.classList.add('hidden'),type==='success'?6000:10000)}
+  function numOrNull(v){ // angka dari sel Excel; terima "85,5"
+    if(v===''||v===null||v===undefined)return {blank:true};
+    if(typeof v==='number')return isFinite(v)?{v}:{bad:true};
+    const t=String(v).trim().replace(',','.');if(t==='')return {blank:true};
+    const n=Number(t);return isNaN(n)?{bad:true}:{v:n};
+  }
+  function setVal(el,v){el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}))}
+
+  function download(wb,name){XLSX.writeFile(wb,name)}
+  function baca(file,cb,alertId){
+    if(!window.XLSX){note(alertId,'Pustaka Excel belum termuat. Periksa koneksi internet lalu muat ulang halaman.','danger');return}
+    const r=new FileReader();
+    r.onerror=()=>note(alertId,'File tidak dapat dibaca.','danger');
+    r.onload=e=>{let wb;try{wb=XLSX.read(new Uint8Array(e.target.result),{type:'array'})}catch(x){note(alertId,'File bukan Excel/CSV yang valid.','danger');return}cb(wb)};
+    r.readAsArrayBuffer(file);
+  }
+  // ambil info (sheet "Info") & tabel data
+  function ambil(wb){
+    const info={};
+    if(wb.Sheets['Info'])XLSX.utils.sheet_to_json(wb.Sheets['Info'],{header:1,defval:''}).forEach(r=>{if(r[0])info[norm(r[0])]=String(r[1]??'').trim()});
+    const dn=wb.SheetNames.find(n=>n!=='Info')||wb.SheetNames[0];
+    const aoa=XLSX.utils.sheet_to_json(wb.Sheets[dn],{header:1,defval:'',raw:true});
+    let hi=aoa.findIndex(r=>r.some(c=>{const k=norm(c);return k==='noinduk'||k==='induk'}));
+    if(hi<0)hi=aoa.findIndex(r=>r.some(c=>norm(c)==='nama'));
+    if(hi<0)return null;
+    const col={};aoa[hi].forEach((c,i)=>{const k=norm(c);if(k&&!(k in col))col[k]=i});
+    return {info,col,rows:aoa.slice(hi+1)};
+  }
+  // cocokkan baris Excel ke baris tabel (No. Induk dulu, lalu nama)
+  function cocok(trs,col,row){
+    const iInd=col.noinduk??col.induk,iNm=col.nama;
+    const ind=iInd!==undefined?nk(row[iInd]):'',nama=iNm!==undefined?nm(row[iNm]):'';
+    if(!ind&&!nama)return null;
+    let t=ind?trs.find(x=>nk(x.cells[1].textContent)===ind):null;
+    if(!t&&nama)t=trs.find(x=>nm(x.cells[2].textContent)===nama);
+    return t||null;
+  }
+  function cekInfo(info,exp,jenis){
+    if(info.jenis&&info.jenis!==jenis)return {stop:'File ini adalah file "'+info.jenis+"\", bukan untuk \""+jenis+'". Import dibatalkan.'};
+    const beda=exp.filter(([k,lbl,v])=>info[k]&&info[k]!==v).map(([k,lbl,v])=>lbl+': file "'+info[k]+'" ≠ layar "'+v+'"');
+    return {beda};
+  }
+
+  // ---------- PENILAIAN ----------
+  const NL=['n0','n1','n2','n3','n4','n5','s0','s1','s2','s3','as'];
+  const NLH=['N1','N2','N3','N4','N5','N6','S1','S2','S3','S4','ASAS'];
+  const NLK=['n1','n2','n3','n4','n5','n6','s1','s2','s3','s4','asas'];
+  const nlRows=()=>[...document.querySelectorAll('#nlBody tr[data-i]')];
+  const nlSel=()=>({kelas:$('nlKelas').value,mapel:$('nlMapel').value,tahun:$('nlTahun').value,smt:$('nlSemester').value});
+
+  $('nlExport').addEventListener('click',()=>{
+    const trs=nlRows();
+    if(!trs.length){note('nlAlert','Pilih kelas, mata pelajaran, tahun pelajaran, dan semester sampai daftar siswa tampil dulu.','warning');return}
+    const g=(tr,c)=>tr.querySelector('[data-c="'+c+'"]').value;
+    const aoa=[['Absen','No. Induk','Nama','L/P',...NLH,'Nilai Rapot','Catatan','Catatan Walikelas']];
+    trs.forEach(tr=>{const c=tr.cells;
+      aoa.push([c[0].textContent.trim(),c[1].textContent.trim(),c[2].textContent.trim(),c[3].textContent.trim(),
+        ...NL.map(k=>{const v=g(tr,k);return v===''?'':+v}),
+        tr.querySelector('.rata').textContent.replace('-',''),g(tr,'ct'),g(tr,'wk')])});
+    const ws=XLSX.utils.aoa_to_sheet(aoa);
+    ws['!cols']=[{wch:7},{wch:14},{wch:32},{wch:5},...NL.map(()=>({wch:7})),{wch:12},{wch:28},{wch:34}];
+    ws['!freeze']={xSplit:3,ySplit:1};ws['!views']=[{state:'frozen',xSplit:3,ySplit:1}];
+    // paksa No. Induk bertipe teks
+    trs.forEach((_,i)=>{const a=ws['B'+(i+2)];if(a){a.t='s';a.v=String(a.v)}});
+    const s=nlSel();
+    const wi=XLSX.utils.aoa_to_sheet([['Jenis','Penilaian'],['Kelas',s.kelas],['Mata Pelajaran',s.mapel],['Tahun Pelajaran',s.tahun],['Semester',s.smt],[],
+      ['Petunjuk','Isi kolom N1–N6, S1–S4, ASAS (angka 0–100), Catatan, dan Catatan Walikelas pada sheet "Nilai". Jangan ubah No. Induk, jangan hapus baris judul. Kolom Nilai Rapot dihitung otomatis oleh aplikasi dan diabaikan saat import.']]);
+    wi['!cols']=[{wch:18},{wch:60}];
+    const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Nilai');XLSX.utils.book_append_sheet(wb,wi,'Info');
+    download(wb,'Nilai_'+safe(s.kelas)+'_'+safe(s.mapel)+'_'+safe(s.tahun)+'_'+safe(s.smt)+'.xlsx');
+  });
+
+  $('nlImport').addEventListener('click',()=>{
+    if(!nlRows().length){note('nlAlert','Pilih kelas, mata pelajaran, tahun pelajaran, dan semester sampai daftar siswa tampil dulu, baru import.','warning');return}
+    $('nlFile').value='';$('nlFile').click();
+  });
+  $('nlFile').addEventListener('change',e=>{
+    const f=e.target.files[0];if(!f)return;
+    baca(f,wb=>{
+      const d=ambil(wb);
+      if(!d){note('nlAlert','Kolom "No. Induk" / "Nama" tidak ditemukan. Gunakan file hasil Export.','danger');return}
+      const s=nlSel(),ck=cekInfo(d.info,[['kelas','Kelas',s.kelas],['matapelajaran','Mata Pelajaran',s.mapel],['tahunpelajaran','Tahun Pelajaran',s.tahun],['semester','Semester',s.smt]],'Penilaian');
+      if(ck.stop){note('nlAlert',ck.stop,'danger');return}
+      if(ck.beda.length&&!confirm('Data di file berbeda dengan pilihan di layar:\n\n'+ck.beda.join('\n')+'\n\nTetap import ke tampilan saat ini?'))return;
+      const trs=nlRows();let ok=0,cell=0,bad=[],nf=[];
+      d.rows.forEach((row,ri)=>{
+        const tr=cocok(trs,d.col,row);
+        const lbl=String(row[d.col.nama]??row[d.col.noinduk??d.col.induk]??'').trim();
+        if(!tr){if(lbl)nf.push(lbl);return}
+        let any=false;
+        NL.forEach((k,j)=>{const ix=d.col[NLK[j]];if(ix===undefined)return;
+          const n=numOrNull(row[ix]);if(n.blank)return;
+          if(n.bad||n.v<0||n.v>100){bad.push(lbl+' ('+NLH[j]+')');return}
+          setVal(tr.querySelector('[data-c="'+k+'"]'),n.v);cell++;any=true});
+        [['catatan','ct'],['catatanwalikelas','wk']].forEach(([h,c])=>{const ix=d.col[h];if(ix===undefined)return;
+          const t=String(row[ix]??'').trim();if(t===''){return}setVal(tr.querySelector('[data-c="'+c+'"]'),t);any=true});
+        if(any)ok++;
+      });
+      let m='Import selesai: '+ok+' siswa terisi ('+cell+' nilai). Periksa tampilan, lalu klik "Simpan Penilaian".';
+      if(nf.length)m+='\nTidak cocok dengan daftar siswa ('+nf.length+'): '+nf.slice(0,5).join(', ')+(nf.length>5?', …':'');
+      if(bad.length)m+='\nNilai tidak valid / di luar 0–100, dilewati ('+bad.length+'): '+bad.slice(0,5).join(', ')+(bad.length>5?', …':'');
+      note('nlAlert',m,ok&&!bad.length&&!nf.length?'success':'warning');
+    },'nlAlert');
+  });
+
+  // ---------- KEHADIRAN SISWA (BK) ----------
+  const AB=['sk','iz','al'],ABH=['Sakit','Izin','Alpa'],ABK=['sakit','izin','alpa'];
+  const abRows=()=>[...document.querySelectorAll('#abBody tr[data-i]')];
+  const abSel=()=>({kelas:$('abKelas').value,tahun:$('abTahun').value,smt:$('abSemester').value});
+
+  $('abExport').addEventListener('click',()=>{
+    const trs=abRows();
+    if(!trs.length){note('abAlert','Pilih kelas, tahun pelajaran, dan semester sampai daftar siswa tampil dulu.','warning');return}
+    const aoa=[['Absen','No. Induk','Nama','L/P',...ABH,'Jumlah']];
+    trs.forEach(tr=>{const c=tr.cells,v=AB.map(k=>{const x=tr.querySelector('[data-c="'+k+'"]').value;return x===''?'':+x});
+      aoa.push([c[0].textContent.trim(),c[1].textContent.trim(),c[2].textContent.trim(),c[3].textContent.trim(),...v,0])});
+    const ws=XLSX.utils.aoa_to_sheet(aoa);
+    trs.forEach((tr,i)=>{const r=i+2,a=ws['B'+r];if(a){a.t='s';a.v=String(a.v)}
+      ws['H'+r]={t:'n',f:'SUM(E'+r+':G'+r+')',v:AB.reduce((t,k)=>t+(+tr.querySelector('[data-c="'+k+'"]').value||0),0)}});
+    ws['!cols']=[{wch:7},{wch:14},{wch:32},{wch:5},{wch:8},{wch:8},{wch:8},{wch:9}];
+    ws['!views']=[{state:'frozen',xSplit:3,ySplit:1}];
+    const s=abSel();
+    const wi=XLSX.utils.aoa_to_sheet([['Jenis','Kehadiran'],['Kelas',s.kelas],['Tahun Pelajaran',s.tahun],['Semester',s.smt],[],
+      ['Petunjuk','Isi kolom Sakit, Izin, Alpa (bilangan bulat ≥ 0) pada sheet "Kehadiran". Jangan ubah No. Induk, jangan hapus baris judul. Kolom Jumlah dihitung otomatis.']]);
+    wi['!cols']=[{wch:18},{wch:60}];
+    const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Kehadiran');XLSX.utils.book_append_sheet(wb,wi,'Info');
+    download(wb,'Kehadiran_'+safe(s.kelas)+'_'+safe(s.tahun)+'_'+safe(s.smt)+'.xlsx');
+  });
+
+  $('abImport').addEventListener('click',()=>{
+    if(!abRows().length){note('abAlert','Pilih kelas, tahun pelajaran, dan semester sampai daftar siswa tampil dulu, baru import.','warning');return}
+    $('abFile').value='';$('abFile').click();
+  });
+  $('abFile').addEventListener('change',e=>{
+    const f=e.target.files[0];if(!f)return;
+    baca(f,wb=>{
+      const d=ambil(wb);
+      if(!d){note('abAlert','Kolom "No. Induk" / "Nama" tidak ditemukan. Gunakan file hasil Export.','danger');return}
+      const s=abSel(),ck=cekInfo(d.info,[['kelas','Kelas',s.kelas],['tahunpelajaran','Tahun Pelajaran',s.tahun],['semester','Semester',s.smt]],'Kehadiran');
+      if(ck.stop){note('abAlert',ck.stop,'danger');return}
+      if(ck.beda.length&&!confirm('Data di file berbeda dengan pilihan di layar:\n\n'+ck.beda.join('\n')+'\n\nTetap import ke tampilan saat ini?'))return;
+      const trs=abRows();let ok=0,bad=[],nf=[];
+      d.rows.forEach(row=>{
+        const tr=cocok(trs,d.col,row);
+        const lbl=String(row[d.col.nama]??row[d.col.noinduk??d.col.induk]??'').trim();
+        if(!tr){if(lbl)nf.push(lbl);return}
+        let any=false;
+        AB.forEach((k,j)=>{const ix=d.col[ABK[j]];if(ix===undefined)return;
+          const n=numOrNull(row[ix]);if(n.blank)return;
+          if(n.bad||n.v<0){bad.push(lbl+' ('+ABH[j]+')');return}
+          setVal(tr.querySelector('[data-c="'+k+'"]'),Math.round(n.v));any=true});
+        if(any)ok++;
+      });
+      let m='Import selesai: '+ok+' siswa terisi. Periksa tampilan, lalu klik "Simpan Absensi BK".';
+      if(nf.length)m+='\nTidak cocok dengan daftar siswa ('+nf.length+'): '+nf.slice(0,5).join(', ')+(nf.length>5?', …':'');
+      if(bad.length)m+='\nNilai tidak valid / negatif, dilewati ('+bad.length+'): '+bad.slice(0,5).join(', ')+(bad.length>5?', …':'');
+      note('abAlert',m,ok&&!bad.length&&!nf.length?'success':'warning');
+    },'abAlert');
+  });
+})();
+</script>
+<script>
+// ===== CETAK NILAI =====
+(function(){
+  const kls=()=>$('ctKelas').value,sis=()=>$('ctSiswa').value;
+  const NH=6;let DATA=null;
+  const val=x=>x===''||x===null||x===undefined||isNaN(x)?null:+x;
+  const mean=a=>{const v=a.map(val).filter(x=>x!==null);return v.length?v.reduce((p,c)=>p+c,0)/v.length:null};
+  const f1=v=>v===null||v===''||v===undefined||isNaN(v)?'':(+v%1?(+v).toFixed(1):String(+v));
+  const hitung=(n,s,a)=>{const P=[[mean(n.slice(0,NH)),.25],[mean(s),.5],[val(a),.25]];let t=0,w=0;P.forEach(p=>{if(p[0]!==null){t+=p[0]*p[1];w+=p[1]}});return w?t/w:null};
+  const tgl=()=>new Date().toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'});
+  const wm=()=>{const l=document.querySelector('#side .js-logo'),u=l&&l.src;return u&&u.indexOf('data:')!==0?`<img class="ct-wm" src="${u}" alt="" referrerpolicy="no-referrer">`:''};
+  const msg=(t,c)=>$('cetakArea').innerHTML=`<div class="text-center ${c||'text-muted'} py-5">${t}</div>`;
+  $('ctKelas').innerHTML='<option value="">-- Pilih Kelas --</option>'+KELAS.map(k=>`<option>${k}</option>`).join('');
+  function halaman(x,kelas){
+    const rt=v=>{const r=val(v.rata);return r!==null?r:hitung(v.n,v.s,v.asas)};
+    const rows=x.nilai.map((v,i)=>{const r=rt(v);
+      return `<tr><td>${i+1}</td><td class="l">${esc(v.mapel)}</td>`+[0,1,2,3,4,5].map(k=>`<td>${f1(val(v.n[k]))}</td>`).join('')+[0,1,2,3].map(k=>`<td>${f1(val(v.s[k]))}</td>`).join('')
+        +`<td>${f1(val(v.asas))}</td><td><b>${r===null?'':r.toFixed(1)}</b></td></tr>`}).join('')
+      ||'<tr><td colspan="14" class="text-center">Belum ada nilai</td></tr>';
+    const all=x.nilai.map(rt).filter(z=>z!==null),avg=all.length?(all.reduce((a,b)=>a+b,0)/all.length).toFixed(1):'-';
+    return `<div class="ct-page">${wm()}<div class="ct-head"><div class="ct-hlg"><img class="ct-foto" alt="" referrerpolicy="no-referrer" src="https://lh3.googleusercontent.com/d/1JKU7kmnZLJ38aJ7Xr10RccirE0iO_Tmg=w400" onerror="this.onerror=function(){this.onerror=null;this.src='https://drive.google.com/uc?export=view&id=1JKU7kmnZLJ38aJ7Xr10RccirE0iO_Tmg'};this.src='https://drive.google.com/thumbnail?id=1JKU7kmnZLJ38aJ7Xr10RccirE0iO_Tmg&sz=w400'"></div><div class="ct-htx"><div class="k12">PEMERINTAH KABUPATEN MOJOKERTO</div><div class="k12">DINAS PENDIDIKAN</div><div class="k16">SMP NEGERI 1 JETIS</div><div class="k10">Jalan PB. Sudirman No. 19 Kupang Kec. Jetis Kab. Mojokerto Kode Pos : 61352</div><div class="k10">Telepon: (0321)362839, Website: www.smp1jetis.sch.id, Email: smpn1jtsmjkt@yahoo.co.id</div></div><div class="ct-hsp"></div></div><div class="ct-kop"><div></div></div>
+      <div class="ct-meta"><span>Nama : <b>${esc(x.nama)}</b></span><span>No. Induk : ${esc(x.induk)}</span><span>Kelas : ${esc(kelas)}</span><span>No. Absen : ${esc(x.absen)}</span></div>
+      <table class="ct-tbl ct-nilai"><colgroup><col style="width:8mm"><col style="width:70mm"><col style="width:8.5mm"><col style="width:8.5mm"><col style="width:8.5mm"><col style="width:8.5mm"><col style="width:8.5mm"><col style="width:8.5mm"><col style="width:8.5mm"><col style="width:8.5mm"><col style="width:8.5mm"><col style="width:8.5mm"><col style="width:8.5mm"><col style="width:8.5mm"></colgroup><thead><tr><th>No</th><th>Mata Pelajaran</th><th>N1</th><th>N2</th><th>N3</th><th>N4</th><th>N5</th><th>N6</th><th>S1</th><th>S2</th><th>S3</th><th>S4</th><th>ASAS</th><th>Nilai Rapot</th></tr></thead><tbody>${rows}
+      <tr><td colspan="13" class="l"><b>Rata-rata seluruh mata pelajaran</b></td><td><b>${avg}</b></td></tr></tbody></table>
+      <table class="ct-tbl" style="width:55%;margin-top:12px"><thead><tr><th colspan="2">Kehadiran</th></tr></thead><tbody><tr><td class="l">Sakit</td><td>${x.sakit===''?0:x.sakit} hari</td></tr><tr><td class="l">Izin</td><td>${x.izin===''?0:x.izin} hari</td></tr><tr><td class="l">Tanpa keterangan (Alpa)</td><td>${x.alpa===''?0:x.alpa} hari</td></tr></tbody></table>
+      <div class="ct-box"><b>Catatan Wali Kelas:</b><br>${esc(x.wali)||'&nbsp;'}</div>
+      <div class="ct-sign"><div>&nbsp;<br>Orang Tua / Wali<div class="gap"></div><div class="ln"></div></div><div>Mojokerto, ${tgl()}<br>Wali Kelas<div class="gap"></div><div class="ln"></div></div></div></div>`;
+  }
+  function tampil(){
+    $('ctPrint').disabled=true;
+    if(!DATA||!sis()){msg(kls()?'Pilih siswa untuk melihat pratinjau cetak.':'Pilih kelas dan siswa untuk melihat pratinjau cetak.');return}
+    const l=sis()==='*'?DATA.siswa:DATA.siswa.filter(x=>x.induk===sis());
+    $('cetakArea').innerHTML=l.map(x=>halaman(x,DATA.kelas)).join('');$('ctPrint').disabled=!l.length;
+  }
+  function muatKelas(){
+    DATA=null;$('ctPrint').disabled=true;$('ctSiswa').disabled=true;
+    if(!kls()){$('ctSiswa').innerHTML='<option value="">-- Pilih kelas dulu --</option>';msg('Pilih kelas dan siswa untuk melihat pratinjau cetak.');return}
+    $('ctSiswa').innerHTML='<option value="">Memuat siswa...</option>';msg('<span class="spinner-border spinner-border-sm"></span> Memuat data kelas '+esc(kls())+'...');
+    const k=kls();
+    google.script.run.withSuccessHandler(r=>{if(k!==kls())return;DATA=r;
+      if(!r.siswa.length){$('ctSiswa').innerHTML='<option value="">(tidak ada siswa)</option>';msg('Tidak ada siswa kelas '+esc(k)+' di sheet "Data Base Siswa".');return}
+      $('ctSiswa').innerHTML='<option value="">-- Pilih Siswa --</option><option value="*">Cetak semua siswa '+esc(k)+' ('+r.siswa.length+')</option>'
+        +r.siswa.map(x=>`<option value="${esc(x.induk)}">${esc(x.absen)}. ${esc(x.nama)}</option>`).join('');
+      $('ctSiswa').disabled=false;tampil()})
+      .withFailureHandler(e=>{if(k===kls()){$('ctSiswa').innerHTML='<option value="">(gagal memuat)</option>';msg('Gagal memuat data.','text-danger')}fail(e)}).getCetakNilai(T,k,'*');
+  }
+  $('ctKelas').addEventListener('change',muatKelas);$('ctSiswa').addEventListener('change',tampil);
+  $('ctPrint').addEventListener('click',()=>jalankanCetak('nilai','@page{size:A4 portrait;margin:0}'));
+})();
 </script>
 </body>
 </html>
