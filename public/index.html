@@ -1714,7 +1714,7 @@ function countUp(){
       .withFailureHandler(e=>{if(k===kls()){$('ctSiswa').innerHTML='<option value="">(gagal memuat)</option>';msg('Gagal memuat data.','text-danger')}fail(e)}).getCetakNilai(T,k,'*');
   }
   $('ctKelas').addEventListener('change',muatKelas);$('ctSiswa').addEventListener('change',tampil);$('ctRapot').addEventListener('change',tampil);
-  $('ctPrint').addEventListener('click',()=>jalankanCetak('nilai','@page{size:A4 portrait;margin:0}'));
+  $('ctPrint').addEventListener('click',()=>{tampil();jalankanCetak('nilai','@page{size:A4 portrait;margin:0}')});
 })();
 </script>
 </body>
